@@ -1,0 +1,38 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CricScore Pro</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <main class="app-shell">
+    <header class="topbar">
+      <div>
+        <p class="eyebrow">Live cricket scoring</p>
+        <h1>CricScore Pro</h1>
+      </div>
+      <button class="ghost-button" id="newMatchButton" type="button">New Match</button>
+    </header>
+
+    <section class="notice hidden" id="notice" role="status" aria-live="polite"></section>
+    <section id="app" class="screen"></section>
+  </main>
+
+  <div class="modal-backdrop hidden" id="modalBackdrop">
+    <section class="modal" role="dialog" aria-modal="true" aria-labelledby="modalTitle">
+      <div class="modal-header">
+        <h2 id="modalTitle"></h2>
+        <button class="icon-button" id="modalClose" type="button" aria-label="Close modal">x</button>
+      </div>
+      <div id="modalBody"></div>
+    </section>
+  </div>
+
+  <script src="script.js"></script>
+</body>
+</html>
