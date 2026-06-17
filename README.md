@@ -11,6 +11,7 @@ CricScore Pro is a frontend-only cricket scoring application built with HTML, CS
 - Second innings target, required runs, and balls remaining
 - New batter and new bowler selection modals
 - Undo last scoring action using in-memory state snapshots
+- Automatic browser refresh persistence with `localStorage`
 - Final result, batting scorecards, bowling scorecards, fall of wickets, and ball history
 - Responsive layout for desktop and mobile screens
 
@@ -30,7 +31,7 @@ CricketScore/
 
 ## Future Improvements
 
-- localStorage match saving
+- multiple saved matches
 - backend with Spring Boot or Django
 - player career stats
 - tournament mode

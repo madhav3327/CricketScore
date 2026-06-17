@@ -5,6 +5,7 @@ const modalTitle = document.getElementById("modalTitle");
 const modalBody = document.getElementById("modalBody");
 const modalClose = document.getElementById("modalClose");
 const newMatchButton = document.getElementById("newMatchButton");
+const STORAGE_KEY = "cricScorePro.matchState.v1";
 let modalRequired = false;
 
 const state = {
@@ -17,6 +18,7 @@ const state = {
   target: null,
   result: "",
   undoStack: [],
+  pendingSelection: null,
 };
 
 function initializeMatch() {
@@ -29,7 +31,9 @@ function initializeMatch() {
   state.target = null;
   state.result = "";
   state.undoStack = [];
+  state.pendingSelection = null;
   forceCloseModal();
+  clearStoredMatch();
   showNotice("");
   render();
 }
@@ -48,6 +52,7 @@ function saveStateForUndo() {
     currentInningsIndex: state.currentInningsIndex,
     target: state.target,
     result: state.result,
+    pendingSelection: state.pendingSelection,
   }));
 }
 
@@ -62,6 +67,38 @@ function undoLastAction() {
   forceCloseModal();
   render();
   showNotice("Last scoring action undone.");
+}
+
+function persistState() {
+  try {
+    localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+  } catch (error) {
+    console.warn("Unable to save match state.", error);
+  }
+}
+
+function clearStoredMatch() {
+  try {
+    localStorage.removeItem(STORAGE_KEY);
+  } catch (error) {
+    console.warn("Unable to clear saved match state.", error);
+  }
+}
+
+function restoreStoredMatch() {
+  try {
+    const storedState = localStorage.getItem(STORAGE_KEY);
+    if (!storedState) return false;
+
+    Object.assign(state, JSON.parse(storedState));
+    state.undoStack = Array.isArray(state.undoStack) ? state.undoStack : [];
+    state.pendingSelection = state.pendingSelection || null;
+    return true;
+  } catch (error) {
+    console.warn("Unable to restore saved match state.", error);
+    clearStoredMatch();
+    return false;
+  }
 }
 
 function showNotice(message) {
@@ -359,6 +396,8 @@ function completeOver() {
 function selectNewBowler() {
   const innings = currentInnings();
   const bowlingTeam = getTeam(innings.bowlingTeamId);
+  state.pendingSelection = { type: "newBowler" };
+  persistState();
   openModal("Select new bowler", `
     <form id="newBowlerForm" class="grid">
       <label class="field">
@@ -378,8 +417,10 @@ function selectNewBowler() {
   document.getElementById("newBowlerForm").addEventListener("submit", (event) => {
     event.preventDefault();
     innings.currentBowlerId = event.currentTarget.bowler.value;
+    state.pendingSelection = null;
     forceCloseModal();
     renderScoreboard();
+    persistState();
   });
 }
 
@@ -392,10 +433,13 @@ function selectNextBatter(dismissedId, onSelected) {
   ));
 
   if (!available.length) {
+    state.pendingSelection = null;
     onSelected();
     return;
   }
 
+  state.pendingSelection = { type: "nextBatter", dismissedId };
+  persistState();
   openModal("Select next batter", `
     <form id="nextBatterForm" class="grid">
       <label class="field">
@@ -415,6 +459,7 @@ function selectNextBatter(dismissedId, onSelected) {
     } else {
       innings.nonStrikerId = event.currentTarget.batter.value;
     }
+    state.pendingSelection = null;
     forceCloseModal();
     onSelected();
   });
@@ -461,6 +506,20 @@ function render() {
   if (state.screen === "secondOpeners") renderOpeners(state.innings[0].bowlingTeamId, state.innings[0].battingTeamId, 2);
   if (state.screen === "scoring") renderScoreboard();
   if (state.screen === "scorecard") renderScorecard();
+  persistState();
+  restorePendingSelection();
+}
+
+function restorePendingSelection() {
+  if (state.screen !== "scoring" || !state.pendingSelection) return;
+
+  if (state.pendingSelection.type === "newBowler") {
+    selectNewBowler();
+  }
+
+  if (state.pendingSelection.type === "nextBatter") {
+    selectNextBatter(state.pendingSelection.dismissedId, () => afterLegalBall());
+  }
 }
 
 function renderSetup(errors = []) {
@@ -1022,4 +1081,9 @@ modalBackdrop.addEventListener("click", (event) => {
 });
 newMatchButton.addEventListener("click", initializeMatch);
 
-initializeMatch();
+if (restoreStoredMatch()) {
+  render();
+  showNotice("Saved match restored.");
+} else {
+  initializeMatch();
+}
